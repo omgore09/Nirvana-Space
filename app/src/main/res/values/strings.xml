@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nirvana Space</string>
+    <string name="notification_listener_label">Nirvana Space Announcements</string>
+    <string name="connection_channel_name">Device Connections</string>
+    <string name="connection_channel_description">Notifications when paired audio devices connect or disconnect</string>
+    <string name="splash_icon_description">Nirvana Space logo</string>
+</resources>

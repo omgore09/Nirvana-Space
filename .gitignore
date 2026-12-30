@@ -1,0 +1,74 @@
+# ==============================================================================
+# Nirvana Space — Android / Kotlin / Jetpack Compose .gitignore
+# ==============================================================================
+
+# Environment variables, API keys & local secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+secrets.properties
+signing.properties
+apikey.properties
+google-services.json
+firebase-debug.log
+
+# Keystores & signing certificates
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# Built APKs, AABs & distribution artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+dist/
+out/
+
+# Gradle & Kotlin build caches
+.gradle/
+.kotlin/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local Android SDK path & machine-specific config
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+lint-results*.html
+lint-results*.xml
+
+# JVM crash dumps, logs & profiling
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+*.log
+
+# OS-generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Editor & temp files
+*.swp
+*.swo
+*~
+.vscode/
+scratch/
