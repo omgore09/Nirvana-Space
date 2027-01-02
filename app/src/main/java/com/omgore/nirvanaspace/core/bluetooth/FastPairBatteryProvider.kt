@@ -71,7 +71,7 @@ class FastPairBatteryProvider(
                         id = entry.id,
                         label = entry.label,
                         status = CapabilityStatus.UNSUPPORTED,
-                        reason = "Airoha RACE UUID (00000099) detected — ANC switching requires implementing the Airoha RACE command provider."
+                        reason = "360° Spatial Audio (0x0322), Adaptive EQ (0x0100), and Speak-Through (0x0320) are live under Controls; ANC/Ambient TX opcodes were not emitted in the capture."
                     )
                 } else {
                     entry
@@ -177,7 +177,7 @@ class FastPairBatteryProvider(
 
     override suspend fun setAncMode(device: BluetoothAudioDevice, mode: AncMode): AncControlResult {
         val hint = if (device.supportsAirohaRace) {
-            " This headset exposes Airoha RACE (00000099-...), so ANC can be added via a dedicated AirohaVendorProvider."
+            " This device exposes Airoha RACE (00000099-...). Passive mode events (0x0024 / 0x0004) are decoded; verified TX opcodes are needed for safe ANC switching."
         } else {
             ""
         }

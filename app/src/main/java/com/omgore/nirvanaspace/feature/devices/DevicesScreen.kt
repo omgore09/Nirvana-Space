@@ -341,8 +341,14 @@ private fun DeviceRowCard(
                 )
                 Text(
                     text = buildString {
+                        append(device.formFactorLabel)
+                        append(" · ")
                         append(device.deviceTypeLabel)
-                        if (device.battery.overallPercent != null) append(" · ${device.battery.overallPercent}%")
+                        if (device.battery.leftPercent != null && device.battery.rightPercent != null) {
+                            append(" · L ${device.battery.leftPercent}% R ${device.battery.rightPercent}%")
+                        } else if (device.battery.overallPercent != null) {
+                            append(" · ${device.battery.overallPercent}%")
+                        }
                         if (device.rssiDbm != null) append(" · ${device.rssiDbm} dBm")
                         if (isRemembered) append(" · Saved")
                     },

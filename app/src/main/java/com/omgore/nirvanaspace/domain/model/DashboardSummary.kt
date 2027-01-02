@@ -5,6 +5,8 @@ import com.omgore.nirvanaspace.core.bluetooth.AncMode
 data class DashboardSummary(
     val deviceName: String?,
     val isConnected: Boolean,
+    val isTws: Boolean = false,
+    val formFactorLabel: String = "Headset",
     val connectionLabel: String,
     val leftBattery: Int?,
     val rightBattery: Int?,

@@ -67,6 +67,20 @@ class DevicesViewModel(
         }
     }
 
+    fun listenAirohaEvents(device: BluetoothAudioDevice) {
+        val probe = airohaRaceProbe ?: return
+        if (probingAiroha.value) return
+        viewModelScope.launch {
+            probingAiroha.value = true
+            airohaReport.value = null
+            try {
+                airohaReport.value = probe.listenPassively(device, listenMs = 10_000L)
+            } finally {
+                probingAiroha.value = false
+            }
+        }
+    }
+
     fun refresh() = deviceRepository.refresh()
 
     fun startScan() {

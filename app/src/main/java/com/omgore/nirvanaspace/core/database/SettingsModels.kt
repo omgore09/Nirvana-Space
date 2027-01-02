@@ -1,5 +1,7 @@
 package com.omgore.nirvanaspace.core.database
 
+import com.omgore.nirvanaspace.core.audio.EqualizerSettings
+
 enum class ThemeMode(val displayName: String) {
     DARK("Dark"),
     LIGHT("Light"),
@@ -111,5 +113,6 @@ data class UserSettings(
     val gestureProfile: GestureProfile = GestureProfile(),
     val rememberedDeviceAddresses: Set<String> = emptySet(),
     val lastConnectedDeviceName: String? = null,
-    val lastConnectedDeviceAddress: String? = null
+    val lastConnectedDeviceAddress: String? = null,
+    val equalizer: EqualizerSettings = EqualizerSettings()
 )

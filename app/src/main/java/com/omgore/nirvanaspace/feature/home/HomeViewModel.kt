@@ -106,6 +106,8 @@ class HomeViewModel(
             summary = DashboardSummary(
                 deviceName = connected?.displayName,
                 isConnected = connected != null,
+                isTws = connected?.isTws == true,
+                formFactorLabel = connected?.formFactorLabel ?: "Headset",
                 connectionLabel = connectionLabel,
                 leftBattery = left,
                 rightBattery = right,

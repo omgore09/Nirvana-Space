@@ -1,6 +1,7 @@
 package com.omgore.nirvanaspace.domain.repository
 
 import com.omgore.nirvanaspace.core.audio.AudioSnapshot
+import com.omgore.nirvanaspace.core.audio.EqualizerSettings
 import com.omgore.nirvanaspace.core.bluetooth.AncControlResult
 import com.omgore.nirvanaspace.core.bluetooth.AncMode
 import com.omgore.nirvanaspace.core.bluetooth.BluetoothAudioDevice
@@ -37,6 +38,7 @@ interface SettingsRepository {
     suspend fun setConnectionNotificationsEnabled(enabled: Boolean)
     suspend fun setAutoOpenPromptOnConnect(enabled: Boolean)
     suspend fun setGesture(side: GestureSide, trigger: GestureTrigger, action: GestureAction)
+    suspend fun setEqualizerSettings(settings: EqualizerSettings)
     suspend fun rememberDevice(name: String, address: String)
     suspend fun forgetDevice(address: String)
     suspend fun resetAll()

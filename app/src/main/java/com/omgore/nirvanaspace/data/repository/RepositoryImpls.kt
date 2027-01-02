@@ -2,6 +2,7 @@ package com.omgore.nirvanaspace.data.repository
 
 import com.omgore.nirvanaspace.core.audio.AudioController
 import com.omgore.nirvanaspace.core.audio.AudioSnapshot
+import com.omgore.nirvanaspace.core.audio.EqualizerSettings
 import com.omgore.nirvanaspace.core.bluetooth.AncControlResult
 import com.omgore.nirvanaspace.core.bluetooth.AncMode
 import com.omgore.nirvanaspace.core.bluetooth.BluetoothAudioDevice
@@ -46,6 +47,7 @@ class SettingsRepositoryImpl(
     override suspend fun setConnectionNotificationsEnabled(enabled: Boolean) = dataSource.updateConnectionNotificationsEnabled(enabled)
     override suspend fun setAutoOpenPromptOnConnect(enabled: Boolean) = dataSource.updateAutoOpenPromptOnConnect(enabled)
     override suspend fun setGesture(side: GestureSide, trigger: GestureTrigger, action: GestureAction) = dataSource.updateGesture(side, trigger, action)
+    override suspend fun setEqualizerSettings(settings: EqualizerSettings) = dataSource.updateEqualizerSettings(settings)
     override suspend fun rememberDevice(name: String, address: String) = dataSource.rememberDevice(name, address)
     override suspend fun forgetDevice(address: String) = dataSource.forgetDevice(address)
     override suspend fun resetAll() = dataSource.resetAll()

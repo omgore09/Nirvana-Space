@@ -1,5 +1,8 @@
 package com.omgore.nirvanaspace.feature.devices
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.Button
@@ -33,12 +37,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.omgore.nirvanaspace.core.bluetooth.DeviceBondState
 import com.omgore.nirvanaspace.core.design.NirvanaTheme
-import com.omgore.nirvanaspace.core.design.components.BatteryRing
+import com.omgore.nirvanaspace.core.design.components.BatteryTelemetryRow
 import com.omgore.nirvanaspace.core.design.components.NirvanaCard
 import com.omgore.nirvanaspace.core.design.components.PermissionBanner
 import com.omgore.nirvanaspace.core.design.components.StatusPill
@@ -52,6 +57,7 @@ fun DeviceDetailsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extras = NirvanaTheme.extras
+    val context = LocalContext.current
     val device = viewModel.findDevice(address)
 
     LazyColumn(
@@ -136,10 +142,7 @@ fun DeviceDetailsScreen(
                     "Bond State",
                     device.bondState.name.lowercase().replaceFirstChar { it.uppercase() }
                 )
-                DetailKeyValue(
-                    "Category",
-                    device.category.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
-                )
+                DetailKeyValue("Category", device.formFactorLabel)
                 DetailKeyValue("Signal Strength", device.rssiDbm?.let { "$it dBm" } ?: "Unavailable")
                 device.activeCodecLabel?.let { codec ->
                     DetailKeyValue("Active Codec", codec)
@@ -193,12 +196,17 @@ fun DeviceDetailsScreen(
             NirvanaCard(cornerRadius = 24.dp, contentPadding = PaddingValues(16.dp)) {
                 Text("Battery Telemetry", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(14.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    BatteryRing("Left", device.battery.leftPercent, isCharging = device.battery.isLeftCharging)
-                    BatteryRing("Headset", device.battery.overallPercent)
-                    BatteryRing("Right", device.battery.rightPercent, isCharging = device.battery.isRightCharging)
-                    BatteryRing("Case", device.battery.casePercent, isCharging = device.battery.isCaseCharging)
-                }
+                BatteryTelemetryRow(
+                    isConnected = device.isConnected,
+                    isTws = device.isTws,
+                    leftPercent = device.battery.leftPercent,
+                    rightPercent = device.battery.rightPercent,
+                    casePercent = device.battery.casePercent,
+                    overallPercent = device.battery.overallPercent,
+                    isLeftCharging = device.battery.isLeftCharging,
+                    isRightCharging = device.battery.isRightCharging,
+                    isCaseCharging = device.battery.isCaseCharging
+                )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = "Source: ${device.battery.source}",
@@ -211,25 +219,34 @@ fun DeviceDetailsScreen(
         if (device.supportsAirohaRace && device.isConnected) {
             item(key = "airoha_probe") {
                 NirvanaCard(cornerRadius = 24.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                            Text("Airoha RACE Diagnostics", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Read-only probe (0x1E08 version + 0x2100 state). Zero writes.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = extras.textSecondary
-                            )
-                        }
-                        OutlinedButton(
-                            enabled = !state.isProbingAiroha,
-                            onClick = { viewModel.runAirohaProbe(device) },
-                            shape = RoundedCornerShape(100.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text("Airoha RACE Diagnostics", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Read-only version probe or 10s passive listen (toggle ANC on your buds to capture live event bytes).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = extras.textSecondary
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(if (state.isProbingAiroha) "Probing…" else "Probe", maxLines = 1)
+                            OutlinedButton(
+                                enabled = !state.isProbingAiroha,
+                                onClick = { viewModel.runAirohaProbe(device) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(100.dp)
+                            ) {
+                                Text(if (state.isProbingAiroha) "Working…" else "Probe Version", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                enabled = !state.isProbingAiroha,
+                                onClick = { viewModel.listenAirohaEvents(device) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(100.dp)
+                            ) {
+                                Text("Listen 10s", maxLines = 1)
+                            }
                         }
                     }
                     state.airohaProbeReport?.let { report ->
@@ -256,10 +273,31 @@ fun DeviceDetailsScreen(
                         if (report.rawRxHex.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "RX: ${report.rawRxHex.take(160)}",
+                                text = "RX: ${report.rawRxHex.take(160)}${if (report.rawRxHex.length > 160) "…" else ""}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = extras.textTertiary
                             )
+                        }
+                        if (report.framesSummary.isNotEmpty() || report.rawRxHex.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    val payload = buildString {
+                                        appendLine(report.summary)
+                                        report.framesSummary.forEach { appendLine(it) }
+                                        if (report.rawRxHex.isNotEmpty()) {
+                                            appendLine("RX: ${report.rawRxHex}")
+                                        }
+                                    }.trim()
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    clipboard?.setPrimaryClip(ClipData.newPlainText("Airoha RACE Capture", payload))
+                                },
+                                shape = RoundedCornerShape(100.dp)
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text("Copy Capture", maxLines = 1)
+                            }
                         }
                     }
                 }

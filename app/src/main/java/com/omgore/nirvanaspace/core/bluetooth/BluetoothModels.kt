@@ -58,6 +58,23 @@ data class BluetoothAudioDevice(
 
     val isConnected: Boolean
         get() = connectionState == DeviceConnectionState.CONNECTED
+
+    val isTws: Boolean
+        get() = category == AudioDeviceCategory.EARBUDS ||
+            supportsFastPairStream ||
+            battery.leftPercent != null ||
+            battery.rightPercent != null ||
+            battery.casePercent != null
+
+    val formFactorLabel: String
+        get() = when {
+            isTws -> "TWS"
+            category == AudioDeviceCategory.HEADPHONES -> "Headset"
+            category == AudioDeviceCategory.SPEAKER -> "Speaker"
+            category == AudioDeviceCategory.CAR_AUDIO -> "Car Audio"
+            category == AudioDeviceCategory.WEARABLE -> "Wearable"
+            else -> "Headset"
+        }
 }
 
 sealed interface BluetoothAdapterStatus {

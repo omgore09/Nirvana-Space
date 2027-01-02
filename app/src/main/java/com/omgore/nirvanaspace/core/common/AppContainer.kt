@@ -3,8 +3,10 @@ package com.omgore.nirvanaspace.core.common
 import android.content.Context
 import com.omgore.nirvanaspace.core.audio.AudioController
 import com.omgore.nirvanaspace.core.audio.CallStateMonitor
+import com.omgore.nirvanaspace.core.audio.EqualizerController
 import com.omgore.nirvanaspace.core.audio.TtsAnnouncementEngine
 import com.omgore.nirvanaspace.core.bluetooth.AirohaRaceProbe
+import com.omgore.nirvanaspace.core.bluetooth.AirohaRaceVendorProvider
 import com.omgore.nirvanaspace.core.bluetooth.BluetoothController
 import com.omgore.nirvanaspace.core.bluetooth.FastPairBatteryProvider
 import com.omgore.nirvanaspace.core.bluetooth.StandardBluetoothCapabilityProvider
@@ -48,8 +50,13 @@ class AppContainer(context: Context) {
     val airohaRaceProbe = AirohaRaceProbe(appContext) {
         bluetoothController.currentAdapter()
     }
+    val airohaRaceVendorProvider = AirohaRaceVendorProvider(airohaRaceProbe)
     val vendorProviderRegistry = VendorProviderRegistry(
-        providers = listOf(fastPairBatteryProvider, StandardBluetoothCapabilityProvider())
+        providers = listOf(
+            fastPairBatteryProvider,
+            airohaRaceVendorProvider,
+            StandardBluetoothCapabilityProvider()
+        )
     )
     val deviceRepository: DeviceRepository = DeviceRepositoryImpl(bluetoothController, vendorProviderRegistry)
 
@@ -67,6 +74,7 @@ class AppContainer(context: Context) {
     }
 
     val audioController = AudioController(appContext)
+    val equalizerController = EqualizerController()
     val audioRepository: AudioRepository = AudioRepositoryImpl(audioController)
 
     val ttsEngine = TtsAnnouncementEngine(appContext)
@@ -87,10 +95,15 @@ class AppContainer(context: Context) {
     fun probeFastPairBatteryIfConnected(force: Boolean = false) {
         val device = bluetoothController.snapshot.value.connectedDevice ?: return
         val provider = vendorProviderRegistry.providerFor(device)
-        if (provider !== fastPairBatteryProvider) return
+        if (provider !== fastPairBatteryProvider && provider !== airohaRaceVendorProvider) return
         if (!force && !fastPairAttemptedAddresses.add(device.address)) return
         appScope.launch(Dispatchers.IO) {
-            val telemetry = fastPairBatteryProvider.readDetailedBattery(device)
+            val telemetry = provider.readDetailedBattery(device)
+                ?: if (provider === fastPairBatteryProvider && device.supportsAirohaRace) {
+                    airohaRaceVendorProvider.readDetailedBattery(device)
+                } else {
+                    null
+                }
             if (telemetry != null) {
                 bluetoothController.applyVendorBattery(device.address, telemetry)
             }
@@ -107,6 +120,11 @@ class AppContainer(context: Context) {
                 } else {
                     probeFastPairBatteryIfConnected(force = false)
                 }
+            }
+        }
+        appScope.launch {
+            currentSettings.collect { settings ->
+                equalizerController.attachAndApply(settings.equalizer)
             }
         }
     }

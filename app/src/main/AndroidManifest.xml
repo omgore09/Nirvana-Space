@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Required for global-mix AudioEffect DSP (Equalizer, BassBoost, Virtualizer, LoudnessEnhancer) -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Hardware features are optional so the app runs cleanly on tablets/emulators too -->
     <uses-feature

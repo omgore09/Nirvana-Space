@@ -9,9 +9,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.omgore.nirvanaspace.core.audio.EqualizerMath
+import com.omgore.nirvanaspace.core.audio.EqualizerPreset
+import com.omgore.nirvanaspace.core.audio.EqualizerSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -55,6 +59,13 @@ class PreferencesDataSource(context: Context) {
         val G_R_DOUBLE = stringPreferencesKey("gesture_right_double")
         val G_R_TRIPLE = stringPreferencesKey("gesture_right_triple")
         val G_R_LONG = stringPreferencesKey("gesture_right_long")
+
+        val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
+        val EQ_PRESET = stringPreferencesKey("eq_preset")
+        val EQ_BANDS = stringPreferencesKey("eq_bands_mb")
+        val EQ_BASS = intPreferencesKey("eq_bass_boost")
+        val EQ_VIRTUALIZER = intPreferencesKey("eq_virtualizer")
+        val EQ_LOUDNESS = intPreferencesKey("eq_loudness_mb")
     }
 
     val settingsFlow: Flow<UserSettings> = appContext.nirvanaDataStore.data
@@ -117,6 +128,15 @@ class PreferencesDataSource(context: Context) {
 
     suspend fun updateGesture(side: GestureSide, trigger: GestureTrigger, action: GestureAction) = safeEdit { prefs ->
         prefs[gestureKey(side, trigger)] = action.name
+    }
+
+    suspend fun updateEqualizerSettings(settings: EqualizerSettings) = safeEdit { prefs ->
+        prefs[Keys.EQ_ENABLED] = settings.enabled
+        prefs[Keys.EQ_PRESET] = settings.preset.name
+        prefs[Keys.EQ_BANDS] = EqualizerMath.encodeBands(settings.bandLevelsMb)
+        prefs[Keys.EQ_BASS] = settings.bassBoostStrength.coerceIn(0, 1000)
+        prefs[Keys.EQ_VIRTUALIZER] = settings.virtualizerStrength.coerceIn(0, 1000)
+        prefs[Keys.EQ_LOUDNESS] = settings.loudnessGainMb.coerceIn(0, 1000)
     }
 
     suspend fun rememberDevice(name: String, address: String, updateLastConnected: Boolean = false) = safeEdit { prefs ->
@@ -202,7 +222,15 @@ class PreferencesDataSource(context: Context) {
             ),
             rememberedDeviceAddresses = this[Keys.REMEMBERED_DEVICES] ?: emptySet(),
             lastConnectedDeviceName = this[Keys.LAST_DEVICE_NAME],
-            lastConnectedDeviceAddress = this[Keys.LAST_DEVICE_ADDRESS]
+            lastConnectedDeviceAddress = this[Keys.LAST_DEVICE_ADDRESS],
+            equalizer = EqualizerSettings(
+                enabled = this[Keys.EQ_ENABLED] ?: false,
+                preset = EqualizerPreset.fromNameOrDefault(this[Keys.EQ_PRESET]),
+                bandLevelsMb = EqualizerMath.decodeBands(this[Keys.EQ_BANDS]),
+                bassBoostStrength = (this[Keys.EQ_BASS] ?: 0).coerceIn(0, 1000),
+                virtualizerStrength = (this[Keys.EQ_VIRTUALIZER] ?: 0).coerceIn(0, 1000),
+                loudnessGainMb = (this[Keys.EQ_LOUDNESS] ?: 0).coerceIn(0, 1000)
+            )
         )
     }
 

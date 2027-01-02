@@ -16,24 +16,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NoiseControlOff
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +67,11 @@ fun ControlsScreen(viewModel: ControlsViewModel) {
     val extras = NirvanaTheme.extras
     val ancSupported = state.capabilities.hasHardwareAnc
     val gesturesSupported = state.capabilities.hasHardwareGestures
+    val hasAirohaDevice = state.connectedDevice?.supportsAirohaRace == true
+
+    LaunchedEffect(state.connectedDevice?.address) {
+        viewModel.syncAirohaFeaturesIfNeeded(force = false)
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -91,6 +103,68 @@ fun ControlsScreen(viewModel: ControlsViewModel) {
                     actionLabel = "Dismiss",
                     onAction = { viewModel.clearNotice() }
                 )
+            }
+        }
+
+        if (hasAirohaDevice) {
+            item(key = "airoha_smart_features") {
+                val features = state.airohaFeatures
+                NirvanaCard(highlighted = features?.hasAnyFeature == true, cornerRadius = 26.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Smart Features", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = buildString {
+                                    append("Live Airoha RACE control")
+                                    features?.firmwareVersion?.let { append(" · FW $it") }
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = extras.textSecondary
+                            )
+                        }
+                        IconButton(
+                            enabled = !state.isAirohaBusy,
+                            onClick = { viewModel.syncAirohaFeaturesIfNeeded(force = true) }
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh earbud states")
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+
+                    AirohaFeatureSwitchRow(
+                        title = "360° Spatial Audio",
+                        subtitle = "Command 0x0322 · Verified on boAt/Airoha",
+                        icon = Icons.Rounded.SurroundSound,
+                        checked = features?.spatialAudioEnabled,
+                        hasSynced = features != null,
+                        enabled = !state.isAirohaBusy,
+                        onToggle = { viewModel.toggleSpatialAudio(it) }
+                    )
+                    HorizontalDivider(color = extras.border.copy(alpha = 0.45f), modifier = Modifier.padding(vertical = 8.dp))
+                    AirohaFeatureSwitchRow(
+                        title = "Adaptive EQ",
+                        subtitle = "Command 0x0100 · Synced to both earbuds",
+                        icon = Icons.Rounded.GraphicEq,
+                        checked = features?.adaptiveEqEnabled,
+                        hasSynced = features != null,
+                        enabled = !state.isAirohaBusy,
+                        onToggle = { viewModel.toggleAdaptiveEq(it) }
+                    )
+                    HorizontalDivider(color = extras.border.copy(alpha = 0.45f), modifier = Modifier.padding(vertical = 8.dp))
+                    AirohaFeatureSwitchRow(
+                        title = "Speak-Through Mode",
+                        subtitle = "Command 0x0320 · Ambient voice pass-through",
+                        icon = Icons.Rounded.RecordVoiceOver,
+                        checked = features?.speakThroughEnabled,
+                        hasSynced = features != null,
+                        enabled = !state.isAirohaBusy,
+                        onToggle = { viewModel.toggleSpeakThrough(it) }
+                    )
+                }
             }
         }
 
@@ -333,6 +407,52 @@ private fun AncModeTile(
                 color = extras.textTertiary
             )
         }
+    }
+}
+
+@Composable
+private fun AirohaFeatureSwitchRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    checked: Boolean?,
+    hasSynced: Boolean,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    val extras = NirvanaTheme.extras
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (checked == true) extras.accent else extras.textSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (checked == null && hasSynced) extras.textSecondary else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = when {
+                    checked != null -> subtitle
+                    hasSynced -> "Not supported by this model"
+                    else -> "Tap refresh to read state"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = extras.textTertiary
+            )
+        }
+        Switch(
+            checked = checked == true,
+            enabled = enabled && checked != null,
+            onCheckedChange = onToggle
+        )
     }
 }
 

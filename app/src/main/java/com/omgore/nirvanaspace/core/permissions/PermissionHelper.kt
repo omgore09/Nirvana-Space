@@ -112,6 +112,9 @@ object PermissionHelper {
             }
         )
 
+    fun openAccessibilitySettings(context: Context): Boolean =
+        launchSettingsIntent(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+
     private fun launchSettingsIntent(context: Context, intent: Intent): Boolean {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (intent.resolveActivity(context.packageManager) == null) return false

@@ -87,13 +87,19 @@ fun NirvanaNavHost(container: AppContainer) {
         )
     )
     val audioViewModel: AudioViewModel = viewModel(
-        factory = AudioViewModel.Factory(container.audioRepository)
+        factory = AudioViewModel.Factory(
+            container.audioRepository,
+            container.equalizerController,
+            container.settingsRepository,
+            container.currentSettings
+        )
     )
     val controlsViewModel: ControlsViewModel = viewModel(
         factory = ControlsViewModel.Factory(
             container.deviceRepository,
             container.settingsRepository,
-            container.currentSettings
+            container.currentSettings,
+            container.airohaRaceProbe
         )
     )
     val voiceViewModel: VoiceViewModel = viewModel(
