@@ -11,11 +11,14 @@ Designed with a dark-first precision aesthetic inspired by Samsung One UI, Nothi
 
 ## Features
 
-- **Home Dashboard**: Real-time Bluetooth connection status, sculpted tilted-earbud radial dial visual with reactive waveform, battery rings (**Left / Headset / Right / Case** — displaying `N/A` whenever unavailable), active audio output route, ANC capability summary, and quick play/pause & mute controls.
+- **Home Dashboard**: Clean, minimal, hero-free layout with the battery card right under the header, a compact `Connected · <device>` status line + `TWS`/`Headset` badge, animated battery rings (**Left / Right / Case** for TWS, single ring for headsets — displaying `N/A` whenever unavailable), active audio output route, ANC capability summary, and quick play/pause & mute controls.
 - **Live Per-Bud & Case Battery (Google Fast Pair RFCOMM)**: Implements a real `FastPairBatteryProvider` targeting UUID `df21fe2c-2515-4fdb-8886-f12c4d67927c` (`0x03`/`0x03` Battery Updated frames) to read live Left, Right, and Charging Case percentages + charging flags from Fast Pair TWS earbuds (verified live on boAt Nirvana Space).
-- **Read-Only Airoha RACE Diagnostics**: Detects vendor UUID `00000000-0000-0000-0099-aabbccddeeff` and offers a strictly read-only RFCOMM probe (`0x1E08 GET_BUILD_VERSION` + `0x2100 [0x0A]`) inside **Device Details** to inspect SoC/SDK build info with zero hardware writes.
-- **Bluetooth Device Management**: Paired audio device list, active nearby discovery/scan, bonding request (`createBond()`), A2DP/HFP/LE Audio profile monitoring, `ACTION_BATTERY_LEVEL_CHANGED`, optional BLE GATT Battery Service (`0x180F`/`0x2A19`), and Device Details with capability diagnostics.
-- **Audio Control Center**: Real `AudioManager` media volume slider with local drag smoothing, mute/unmute, real active route lookup via `getDevicesForAttributes(USAGE_MEDIA)` on API 33+ (with wired AUX vs Bluetooth priority fallback), and playback controls via `MediaSessionManager` or standard media key events.
+- **Universal Airoha RACE Provider & Live Smart Features**: Detects vendor UUID `00000000-0000-0000-0099-aabbccddeeff` across compatible Airoha devices (`AirohaRaceVendorProvider` + `AirohaRaceProbe`), providing:
+  - Automatic battery fallback (`0x0CD6 [00]`) when Fast Pair is unavailable.
+  - Read-only firmware/SDK probe (`0x1E08`, `0x1C07`), 10-second passive event listener, and **Copy Capture** button in **Device Details**.
+  - Verified live hardware switches under **Controls → Smart Features**: **360° Spatial Audio** (`0x0322` / `0x0323`), **Adaptive EQ** (`0x0100` / `0x0101` with `0x0D01` peer relay), and **Speak-Through Mode** (`0x0320` / `0x0321`), automatically reporting unsupported toggles per model.
+- **Bluetooth Device Management**: Paired audio device list, active nearby discovery/scan, bonding request (`createBond()`), A2DP/HFP/LE Audio profile monitoring, `ACTION_BATTERY_LEVEL_CHANGED`, optional BLE GATT Battery Service (`0x180F`/`0x2A19`), TWS vs Headset classification, and Device Details with capability diagnostics.
+- **Audio Control Center & Studio Equalizer**: Real `AudioManager` media volume slider with local drag smoothing, quick volume chips (`25%/50%/75%/100%`), mute/unmute, real active route lookup via `getDevicesForAttributes(USAGE_MEDIA)` on API 33+ (with wired AUX vs Bluetooth priority fallback), playback controls, and a full **Playback | Equalizer** switcher with 5-band Equalizer (`60 Hz`–`14 kHz`), Bass Boost, Spatial Width, Loudness Boost (`MODIFY_AUDIO_SETTINGS`, persisted in DataStore), and L/R Balance shortcut.
 - **Active Noise Control & Custom Gestures**: Capability-gated ANC UI (`ANC`, `Ambient`, `Adaptive`, `Off`) and left/right gesture profile configuration backed by DataStore and the pluggable `VendorCapabilityProvider` interface.
 - **Voice, Assistant & Real Caller ID Announcements**:
   - Foreground-only Speech-to-Text (`SpeechRecognizer`) with main-thread generation guards and mic status pill.
@@ -35,8 +38,8 @@ MVVM + Repository pattern with clean feature separation:
 ```text
 app/src/main/java/com/omgore/nirvanaspace/
 ├── core/
-│   ├── audio/          # AudioController, TtsAnnouncementEngine, CallStateMonitor, NirvanaCallScreeningService
-│   ├── bluetooth/      # BluetoothController, FastPairBatteryProvider, FastPairMessageStream, AirohaRaceProbe, VendorCapabilityProvider
+│   ├── audio/          # AudioController, EqualizerController, TtsAnnouncementEngine, CallStateMonitor, NirvanaCallScreeningService
+│   ├── bluetooth/      # BluetoothController, FastPairBatteryProvider, FastPairMessageStream, AirohaRaceProbe, AirohaRaceVendorProvider, VendorCapabilityProvider
 │   ├── common/         # AppContainer, ConnectionAutomationReceiver, DispatchersProvider
 │   ├── database/       # PreferencesDataSource (DataStore), SettingsModels
 │   ├── design/         # Theme, Color, Type, HeadphoneHeroVisual, BatteryRing, StatusPill, NirvanaCard
@@ -70,13 +73,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BLUETOOTH_INTEGRATION.md
 
 ### Build & Test Commands
 ```bash
-# Run JVM unit tests (17 tests)
+# Run JVM unit tests (25 tests)
 ./gradlew testDebugUnitTest
 
 # Build debug APK
 ./gradlew assembleDebug
 
-# Build R8-shrunk release APK (~2.7 MB)
+# Build R8-shrunk release APK (~2.8 MB)
 ./gradlew assembleRelease
 ```
 
@@ -95,6 +98,7 @@ Permissions and roles are requested **only when you enable the feature requiring
 | `RECORD_AUDIO` | All | Foreground-only Speech-to-Text microphone input |
 | `READ_PHONE_STATE` | All | Optional incoming call trigger fallback |
 | `READ_CONTACTS` | All | Optional contact-name lookup (only when *Caller Name* mode is selected) |
+| `MODIFY_AUDIO_SETTINGS` | All | Attach Studio Equalizer, Bass Boost, Spatial Width, and Loudness Boost effects |
 | **Caller ID & Spam Role** (`ROLE_CALL_SCREENING`) | API 29+ | Read real incoming phone number for caller announcements (never blocks calls) |
 | **Notification Access** (`NotificationListenerService`) | All | Optional per-app notification announcements & live media track metadata |
 
